@@ -1,3 +1,5 @@
+from copy import deepcopy
+
 import networkx as nx
 from database.dao import DAO
 
@@ -5,6 +7,8 @@ from database.dao import DAO
 class Model:
     def __init__(self):
         self.G = nx.Graph()
+        self._nodes = None
+        self._edges = None
 
     def build_graph(self, year: int):
         """
@@ -13,14 +17,21 @@ class Model:
         Quindi il grafo avrà solo i nodi che appartengono almeno ad una tratta, non tutti quelli disponibili.
         :param year: anno limite fino al quale selezionare le tratte da includere.
         """
-        # TODO
+        self._nodes = DAO.get_stazioni()
+        self._edges = DAO.get_tratte(year)
+        self.G.add_nodes_from(self._nodes)
+        self.G.add_edges_from(self._edges)
 
     def get_nodes(self):
         """
         Restituisce la lista delle stazioni presenti nel grafo.
         :return: lista delle stazioni presenti nel grafo.
         """
-        # TODO
+        nodi = []
+        for key in self._nodes:
+            if sum(1 for n in self.G.neighbors(self._nodes[key].id)) > 0:
+                nodi.append(self._nodes[key])
+        return nodi
 
     def get_num_neighbors(self, node):
         """
@@ -28,14 +39,26 @@ class Model:
         :param node: una stazione (cioè un nodo del grafo)
         :return: numero di vicini diretti del nodo indicato
         """
-        # TODO
+        return sum(1 for n in self.G.neighbors(node.id))
 
     def get_num_connected_components(self):
         """
         Restituisce il numero di componenti connesse del grafo.
         :return: numero di componenti connesse
+        Componente connessa: sottografo dove i nodi sono collegati tra loro, 2 componenti connesse non hanno alcune edge tra loro
+        NOTA: non so perchè ma se provo
+        componenti = list(nx.connected_components(self.G))
+        for componente in componenti:
+            if len(componente) == 1:
+                risultato.remove(componente)
+        non rimuove tutti i componenti isolati ma solo alcuni
         """
-        # TODO
+        risultato = []
+        componenti = list(nx.connected_components(self.G))
+        for componente in componenti:
+            if len(componente) != 1:
+                risultato.append(componente)
+        return len(risultato)
 
     def get_reachable(self, start):
         """
@@ -53,5 +76,11 @@ class Model:
 
         return a
         """
+        a = []
+        if sum(1 for n in self.G.neighbors(self._nodes[start.id].id)) > 0:
+            lista = list(nx.bfs_tree(self.G, self._nodes[start.id].id))
+            lista.remove(self._nodes[start.id].id)
+            for i in lista:
+                a.append(f"{self._nodes[i]}")
+        return a
 
-        # TODO
