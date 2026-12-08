@@ -77,10 +77,30 @@ class Model:
         return a
         """
         a = []
-        if sum(1 for n in self.G.neighbors(self._nodes[start.id].id)) > 0:
-            lista = list(nx.bfs_tree(self.G, self._nodes[start.id].id))
-            lista.remove(self._nodes[start.id].id)
+        if sum(1 for n in self.G.neighbors(start.id)) > 0:
+            lista = list(nx.bfs_tree(self.G, start.id))
+            lista.remove(start.id)
             for i in lista:
                 a.append(f"{self._nodes[i]}")
+
+        b=[]
+        self.trovaraggiungibili_ricorsione(start.id, b)
+        b.remove(start.id)
+        print(b)
+
         return a
 
+    def trovaraggiungibili_ricorsione(self, start, b):
+
+        vicini = self.G.neighbors(start)
+        lista= []
+        for elemento in vicini:
+            lista.append(elemento)
+
+        if all(lista) in b:
+            return
+
+        for vicino in lista:
+            if vicino not in b:
+                b.append(vicino)
+            self.trovaraggiungibili_ricorsione(vicino, b)
